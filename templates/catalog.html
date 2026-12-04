@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23f5a524%22/><path d=%22M38 28 L74 50 L38 72 Z%22 fill=%22%23111%22/></svg>">
+  <link rel="stylesheet" href="static/css/style.css">
+  <title>Katalog — Horizon Stream</title>
+</head>
+<body data-page="catalog">
+  <div id="header"></div>
+
+  <main class="container">
+    <div class="page-head">
+      <h1 class="page-title" id="pageTitle">Katalog</h1>
+      <p class="page-sub">Film va seriallarni janr, yil va reyting bo'yicha saralang</p>
+    </div>
+
+    <div class="filters">
+      <div class="tabs" id="typeTabs">
+        <button data-type="all">Barchasi</button>
+        <button data-type="movie">Filmlar</button>
+        <button data-type="series">Seriallar</button>
+      </div>
+      <select class="select" id="genreSelect" aria-label="Janr"></select>
+      <select class="select" id="yearSelect" aria-label="Yil"></select>
+      <select class="select" id="sortSelect" aria-label="Saralash">
+        <option value="rating">Reyting bo'yicha</option>
+        <option value="new">Avval yangilari</option>
+        <option value="old">Avval eskilari</option>
+        <option value="title">Nomi (A-Z)</option>
+      </select>
+      <input class="input" id="searchInput" type="search" placeholder="Nomi bo'yicha qidirish...">
+      <button class="btn btn-ghost btn-sm" id="resetBtn">Tozalash</button>
+    </div>
+
+    <p class="result-count" id="resultCount"></p>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <div id="footer"></div>
+  <script src="static/js/data.js"></script>
+  <script src="static/js/app.js"></script>
+</body>
+</html>
