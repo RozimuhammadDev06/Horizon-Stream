@@ -55,53 +55,147 @@ Biror modelga o'zingizcha sozlama kerak bo'lsa, o'sha app'ning `admin.py` faylid
 
 ---
 
-## 1. Kompyuterda ishga tushirish
+## 1. Loyihani klonlab, kompyuterda ishga tushirish
+
+### Kerakli dasturlar
+
+| Dastur | Versiya | Tekshirish | Yuklab olish |
+|--------|---------|------------|--------------|
+| Python | **3.12 yoki yangiroq** (Django 6.1 talabi) | `python --version` | https://www.python.org/downloads/ |
+| Git | istalgan | `git --version` | https://git-scm.com/downloads |
+
+> Windows'da Python o'rnatayotganda **"Add python.exe to PATH"** belgisini albatta qo'ying.
+
+### 1-qadam. Loyihani yuklab olish (clone)
 
 ```bash
-# 1) Virtual muhit yaratish va yoqish
+git clone https://github.com/RozimuhammadDev06/Horizon-Stream.git
+cd Horizon-Stream
+```
+
+Keyingi barcha buyruqlar shu `Horizon-Stream` papkasi ichida yoziladi.
+
+### 2-qadam. Virtual muhit (venv) yaratish
+
+```bash
 python -m venv venv
-venv\Scripts\activate            # Windows
-# source venv/bin/activate       # Linux / Mac
+```
 
-# 2) Kutubxonalarni o'rnatish
+> Mac/Linux'da `python` ishlamasa, `python3` deb yozing.
+
+### 3-qadam. Virtual muhitni yoqish
+
+| Terminal | Buyruq |
+|----------|--------|
+| Windows: PowerShell (VS Code'da odatda shu) | `venv\Scripts\Activate.ps1` |
+| Windows: Command Prompt (cmd) | `venv\Scripts\activate.bat` |
+| Windows: Git Bash | `source venv/Scripts/activate` |
+| Mac / Linux | `source venv/bin/activate` |
+
+Muvaffaqiyatli yoqilsa, terminal qatori boshida **`(venv)`** paydo bo'ladi.
+
+> **PowerShell'da `running scripts is disabled on this system` xatosi chiqsa,** bir marta quyidagini yozing,
+> keyin yoqish buyrug'ini qaytaring:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
+
+### 4-qadam. Kutubxonalarni o'rnatish
+
+```bash
 pip install -r requirements.txt
+```
 
-# 3) Sozlamalar fayli (.env allaqachon bor bo'lsa, bu qadamni o'tkazib yuboring)
-copy .env.example .env           # Windows   (Linux/Mac: cp .env.example .env)
-#   .env ichida SECRET_KEY ni o'zgartiring va DEBUG=True qiling
+Bu buyruq Django, python-dotenv va Pillow'ni o'rnatadi.
 
-# 4) Modellaringizni yozgach:
-python manage.py makemigrations
+### 5-qadam. `.env` sozlamalar faylini yaratish
+
+`.env` GitHub'da yo'q, chunki unda maxfiy kalit turadi. Har kim uni o'zi yaratadi:
+
+| Terminal | Buyruq |
+|----------|--------|
+| Windows: PowerShell | `Copy-Item .env.example .env` |
+| Windows: cmd | `copy .env.example .env` |
+| Mac / Linux / Git Bash | `cp .env.example .env` |
+
+Kompyuterda ishlash uchun shuning o'zi yetarli, chunki `.env.example` da `DEBUG=True` turibdi.
+
+Ixtiyoriy: o'zingizga alohida maxfiy kalit yaratib, `.env` dagi `SECRET_KEY=` dan keyingi qismga qo'yishingiz mumkin:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+```
+
+### 6-qadam. Bazani yaratish (migrate)
+
+```bash
 python manage.py migrate
-python manage.py createsuperuser
+```
 
-# 5) Serverni ishga tushirish
+Bu buyruq `db.sqlite3` baza faylini yaratadi va jadvallarni tuzadi.
+
+> `makemigrations` ni faqat **o'zingiz `models.py` ni o'zgartirgan bo'lsangiz** yozing.
+> Boshqalar yozgan migratsiyalar GitHub'dan keladi, ularni `migrate` o'zi qo'llaydi.
+
+### 7-qadam. Admin foydalanuvchi yaratish (ixtiyoriy)
+
+```bash
+python manage.py createsuperuser
+```
+
+Username, email (bo'sh qoldirsa bo'ladi) va parol so'raladi. Parol yozilayotganda ekranda ko'rinmaydi, bu normal.
+
+### 8-qadam. Serverni ishga tushirish
+
+```bash
 python manage.py runserver
 ```
 
-- Sayt: http://127.0.0.1:8000
-- Admin panel: http://127.0.0.1:8000/admin
+| Nima | Manzil |
+|------|--------|
+| Sayt | http://127.0.0.1:8000 |
+| Admin panel | http://127.0.0.1:8000/admin |
+
+Serverni to'xtatish: terminalda **`Ctrl+C`**.
+
+### Keyingi safar ishga tushirish
+
+Hamma narsa o'rnatilgan, faqat 3 ta buyruq kifoya:
+
+```bash
+cd Horizon-Stream
+venv\Scripts\Activate.ps1          # (o'z terminalingizga mosini yozing, 3-qadamga qarang)
+python manage.py runserver
+```
+
+Agar boshqalar GitHub'ga yangi narsa yuklagan bo'lsa, `runserver` dan oldin quyidagilarni yozing:
+
+```bash
+git pull
+pip install -r requirements.txt
+python manage.py migrate
+```
+
+### Tez-tez uchraydigan xatolar
+
+| Xato | Sababi va yechimi |
+|------|-------------------|
+| `'python' is not recognized...` | Python o'rnatilmagan yoki PATH'ga qo'shilmagan. Python'ni qayta o'rnatib, "Add to PATH" ni belgilang |
+| `No module named 'django'` (yoki `'dotenv'`) | venv yoqilmagan (`(venv)` yo'q), yoki 4-qadam qilinmagan |
+| `ImproperlyConfigured: .env faylida SECRET_KEY yozilmagan` | `.env` yaratilmagan (5-qadam) yoki unda `DEBUG=False` turibdi |
+| Sayt dizaynsiz (CSS'siz) ochiladi | `.env` da `DEBUG=True` bo'lishi kerak |
+| `You have N unapplied migration(s)` | `python manage.py migrate` ni yozing |
+| `Error: That port is already in use` | Boshqa oynada server ochiq qolgan. Uni yoping yoki boshqa portda ishga tushiring: `python manage.py runserver 8001` |
+| `no such table: ...` | `python manage.py migrate` qilinmagan |
+| Modellar o'zgargach baza buzildi (faqat lokal) | `db.sqlite3` ni o'chirib, `migrate` ni qaytadan qiling (bazadagi ma'lumotlar o'chadi) |
 
 ---
 
-## 2. GitHub'ga yuklash
-
-Loyihada git allaqachon ishga tushirilgan va birinchi commit qilingan.
-
-1. https://github.com/new sahifasida yangi repository yarating. Nomi masalan `horizon-stream`.
-   README, .gitignore va license qo'shmang, chunki ular loyihada allaqachon bor.
-2. Loyiha papkasida terminalni ochib yozing:
-
-```bash
-git remote add origin https://github.com/SIZNING_USERNAME/horizon-stream.git
-git push -u origin main
-```
-
-Keyingi o'zgarishlarni yuklash:
+## 2. O'zgarishlarni GitHub'ga yuklash
 
 ```bash
 git add .
-git commit -m "Nima o'zgarganini yozing"
+git commit -m "Nima o'zgarganini qisqa yozing"
 git push
 ```
 
@@ -121,7 +215,7 @@ Saytingiz manzili: `https://USERNAME.pythonanywhere.com`
 **Consoles** → **Bash** ni oching va yozing:
 
 ```bash
-git clone https://github.com/SIZNING_GITHUB/horizon-stream.git
+git clone https://github.com/RozimuhammadDev06/Horizon-Stream.git horizon-stream
 cd horizon-stream
 ```
 
