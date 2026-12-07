@@ -35,8 +35,11 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-faqat-lokal-uchun-almashti
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '127.0.0.1,localhost')
-CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+# PythonAnywhere'dagi sayt manzili: .env da yozilmagan bo'lsa ham doim ruxsat etiladi
+PRODUCTION_HOST = 'horizonstream.pythonanywhere.com'
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '127.0.0.1,localhost') + [PRODUCTION_HOST]
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS') + [f'https://{PRODUCTION_HOST}']
 
 # Serverda (DEBUG=False) cookie'lar faqat HTTPS orqali yuboriladi
 if not DEBUG:
