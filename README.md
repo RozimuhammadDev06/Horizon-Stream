@@ -297,7 +297,15 @@ Tepadagi yashil **Reload** tugmasini bosing va saytingizni oching: `https://USER
 Admin panel: `https://USERNAME.pythonanywhere.com/admin`
 
 ### Serverdagi saytni yangilash
-Kompyuterda `git push` qilgandan keyin PythonAnywhere Bash konsolida:
+Kompyuterda `git push` qilgandan keyin PythonAnywhere Bash konsolida bitta buyruq yozing:
+
+```bash
+bash ~/horizon-stream/deploy.sh
+```
+
+U kodni oladi, kutubxonalarni o'rnatadi, `migrate` va `collectstatic` qiladi hamda saytni o'zi qayta yuklaydi (Reload).
+
+Buni qo'lda qilmoqchi bo'lsangiz:
 
 ```bash
 cd ~/horizon-stream

@@ -1,0 +1,2 @@
+# .sh fayllar Linux (PythonAnywhere) da ishlashi uchun doim LF bilan saqlanadi
+*.sh text eol=lf
