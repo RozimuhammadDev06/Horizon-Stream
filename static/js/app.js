@@ -7,16 +7,20 @@
 
 /* ---------------------------------------------------------
    1. API QATLAMI
-   Hozir data.js dagi MOVIES massividan o'qiydi.
-   Backend tayyor bo'lgach faqat shu yerni o'zgartirasiz, masalan:
-     async getMovies() { const r = await fetch('/api/movies'); return r.json(); }
+   Admin paneldan e'lon qilingan filmlarni Django API'dan oladi.
    --------------------------------------------------------- */
 const API = {
   async getMovies() {
-    return MOVIES;
+    const response = await fetch("/api/movies/");
+    if (!response.ok) throw new Error("Filmlarni yuklab bo'lmadi.");
+    return response.json();
   },
   async getMovie(id) {
-    return MOVIES.find(m => m.id === Number(id)) || null;
+    if (!/^\d+$/.test(id || "")) return null;
+    const response = await fetch(`/api/movies/${id}/`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Filmni yuklab bo'lmadi.");
+    return response.json();
   }
 };
 
@@ -110,7 +114,7 @@ function cardHTML(m) {
       </div>
       <div class="card-info">
         <div class="card-title">${escapeHTML(m.title)}</div>
-        <div class="card-sub">${m.year} · ${escapeHTML(m.genres[0])}</div>
+        <div class="card-sub">${m.year}${m.genres.length ? " · " + escapeHTML(m.genres[0]) : ""}</div>
       </div>
     </a>`;
 }
@@ -274,10 +278,16 @@ function renderFooter() {
 /* ===== Bosh sahifa ===== */
 async function initHome() {
   const movies = await API.getMovies();
-  const featured = movies.filter(m => m.featured);
+  const featuredMovies = movies.filter(m => m.featured);
+  const featured = featuredMovies.length ? featuredMovies : movies.slice(0, 1);
 
   // Hero slayder
   const hero = $("#hero");
+  hero.hidden = movies.length === 0;
+  if (!movies.length) {
+    $("#rows").innerHTML = `<div class="container empty"><h3>Hozircha filmlar yo'q</h3><p>Yangi filmlar tez orada qo'shiladi.</p></div>`;
+    return;
+  }
   hero.innerHTML = featured.map((m, i) => `
     <div class="hero-slide ${i === 0 ? "active" : ""}">
       <div class="hero-bg" style="${backdropStyle(m)}"></div>
@@ -374,11 +384,11 @@ async function initCatalog() {
 
     const sorters = {
       rating: (a, b) => b.rating - a.rating,
-      new: (a, b) => b.year - a.year,
+      new: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
       old: (a, b) => a.year - b.year,
       title: (a, b) => a.title.localeCompare(b.title)
     };
-    list.sort(sorters[state.sort]);
+    list.sort(sorters[state.sort] || sorters.rating);
 
     $("#resultCount").textContent = `${list.length} ta natija topildi`;
     $("#grid").innerHTML = list.length
@@ -414,6 +424,42 @@ async function initCatalog() {
   render();
 }
 
+// Oddiy YouTube havolasini pleyer uchun embed manziliga aylantirish.
+function youtubeEmbedURL(value) {
+  try {
+    const url = new URL(value);
+    if (!["https:", "http:"].includes(url.protocol)) return null;
+    const host = url.hostname.toLowerCase();
+    let id;
+    if (host === "youtu.be") {
+      id = url.pathname.split("/")[1];
+    } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(host)) {
+      const parts = url.pathname.split("/");
+      id = url.pathname === "/watch" ? url.searchParams.get("v")
+        : ["embed", "shorts", "live"].includes(parts[1]) ? parts[2] : null;
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id || "")
+      ? `https://www.youtube.com/embed/${id}?playsinline=1` : null;
+  } catch {
+    return null;
+  }
+}
+
+function videoPlayerHTML(movie) {
+  if (!movie.video) return `<div class="empty"><p>Video hali qo'shilmagan.</p></div>`;
+  const embedURL = youtubeEmbedURL(movie.video);
+  if (embedURL) {
+    return `<iframe id="youtubeVideo" src="${escapeHTML(embedURL)}"
+      title="${escapeHTML(movie.title)} — YouTube video"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  }
+  return `<video id="video" controls preload="metadata" playsinline>
+    <source src="${escapeHTML(movie.video)}" type="video/mp4">
+    Brauzeringiz video formatini qo'llab-quvvatlamaydi.
+  </video>`;
+}
+
 /* ===== Film sahifasi ===== */
 async function initMovie() {
   const id = new URLSearchParams(location.search).get("id");
@@ -432,6 +478,11 @@ async function initMovie() {
   }
 
   document.title = `${m.title} — Horizon Stream`;
+  const seasons = (m.seasons || []).filter(s => s.episodes.length);
+  const initialVideo = m.type === "series" && seasons.length ? seasons[0].episodes[0] : m;
+
+  const playerHTML = item => `${videoPlayerHTML(item)}${youtubeEmbedURL(item.video)
+    ? `<a class="youtube-link" href="${escapeHTML(item.video)}" target="_blank" rel="noopener noreferrer">YouTube'da ochish ↗</a>` : ""}`;
 
   root.innerHTML = `
     <section class="movie-hero">
@@ -471,17 +522,14 @@ async function initMovie() {
     <section class="player-section" id="player">
       <div class="container">
         <h2 class="section-title" style="margin-bottom:16px">Onlayn tomosha</h2>
-        <div class="player">
-          <video id="video" controls preload="metadata" playsinline>
-            <source src="${escapeHTML(m.video)}" type="video/mp4">
-            Brauzeringiz video formatini qo'llab-quvvatlamaydi.
-          </video>
+        <div class="player" id="videoPlayer">
+          ${playerHTML(initialVideo)}
         </div>
         <p class="now-playing" id="nowPlaying"></p>
-        ${m.type === "series" && m.seasons ? `
+        ${m.type === "series" && seasons.length ? `
           <div class="episodes">
             <div class="tabs season-tabs" id="seasonTabs">
-              ${m.seasons.map((s, i) => `<button data-season="${s.n}" class="${i === 0 ? "active" : ""}">${s.n}-mavsum</button>`).join("")}
+              ${seasons.map((s, i) => `<button data-season="${s.n}" class="${i === 0 ? "active" : ""}">${s.n}-mavsum</button>`).join("")}
             </div>
             <div class="episode-grid" id="episodeGrid"></div>
           </div>` : ""}
@@ -502,22 +550,25 @@ async function initMovie() {
 
   // --- Seriyalar ---
   const nowPlaying = $("#nowPlaying");
-  if (m.type === "series" && m.seasons) {
-    let season = m.seasons[0].n;
-    let episode = 1;
-    const video = $("#video");
+  if (m.type === "series" && seasons.length) {
+    let season = seasons[0].n;
+    let episode = seasons[0].episodes[0].n;
+
+    const showEpisode = () => {
+      const selectedSeason = seasons.find(s => s.n === season);
+      const selectedEpisode = selectedSeason.episodes.find(ep => ep.n === episode);
+      $("#videoPlayer").innerHTML = playerHTML(selectedEpisode);
+      renderEpisodes();
+    };
 
     const renderEpisodes = () => {
-      const s = m.seasons.find(x => x.n === season);
-      $("#episodeGrid").innerHTML = Array.from({ length: s.episodes }, (_, i) =>
-        `<button class="episode-btn ${i + 1 === episode ? "active" : ""}" data-ep="${i + 1}">${i + 1}-qism</button>`
+      const s = seasons.find(x => x.n === season);
+      $("#episodeGrid").innerHTML = s.episodes.map(ep =>
+        `<button class="episode-btn ${ep.n === episode ? "active" : ""}" data-ep="${ep.n}" title="${escapeHTML(ep.title)}">${ep.n}-qism</button>`
       ).join("");
       $$(".episode-btn").forEach(b => b.onclick = () => {
         episode = Number(b.dataset.ep);
-        renderEpisodes();
-        // Backendda: video.src = `/api/movies/${m.id}/seasons/${season}/episodes/${episode}/stream`
-        video.load();
-        video.play().catch(() => {});
+        showEpisode();
       });
       nowPlaying.innerHTML = `Hozir: <b>${season}-mavsum, ${episode}-qism</b>`;
     };
@@ -526,8 +577,8 @@ async function initMovie() {
       $$("#seasonTabs button").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
       season = Number(b.dataset.season);
-      episode = 1;
-      renderEpisodes();
+      episode = seasons.find(s => s.n === season).episodes[0].n;
+      showEpisode();
     });
     renderEpisodes();
   } else {
@@ -540,7 +591,7 @@ async function initMovie() {
     .filter(x => x.id !== m.id && x.genres.some(g => m.genres.includes(g)))
     .sort((a, b) => b.rating - a.rating)
     .slice(0, 12);
-  $("#similar").innerHTML = rowHTML("O'xshash filmlar", similar, `catalog.html?genre=${encodeURIComponent(m.genres[0])}`);
+  $("#similar").innerHTML = rowHTML("O'xshash filmlar", similar, m.genres.length ? `catalog.html?genre=${encodeURIComponent(m.genres[0])}` : "catalog.html");
   bindRowArrows($("#similar"));
 
   // --- Izohlar (hozircha localStorage) ---
@@ -665,7 +716,7 @@ function initRegister() {
 /* ---------------------------------------------------------
    6. ISHGA TUSHIRISH
    --------------------------------------------------------- */
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   renderHeader();
   renderFooter();
 
@@ -678,5 +729,14 @@ document.addEventListener("DOMContentLoaded", () => {
     register: initRegister
   };
   const init = pages[document.body.dataset.page];
-  if (init) init();
+  if (init) {
+    try {
+      await init();
+    } catch (error) {
+      console.error(error);
+      const main = $("main");
+      if (main) main.innerHTML = `<div class="container empty"><h3>Ma'lumotlarni yuklab bo'lmadi</h3><p>Sahifani yangilab, qayta urinib ko'ring.</p><button class="btn btn-primary" id="retryLoad">Qayta urinish</button></div>`;
+      $("#retryLoad")?.addEventListener("click", () => location.reload());
+    }
+  }
 });

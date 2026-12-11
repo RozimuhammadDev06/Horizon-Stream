@@ -68,9 +68,7 @@ INSTALLED_APPS = [
     'favorites.apps.FavoritesConfig',  # sevimlilar, ko'rish tarixi
 ]
 
-# Agar o'zingizning User modelingizni yozsangiz (users/models.py da AbstractUser dan),
-# quyidagi qatorni oching. DIQQAT: buni BIRINCHI migrate dan OLDIN qilish kerak!
-# AUTH_USER_MODEL = 'users.User'
+AUTH_USER_MODEL = 'users.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -147,12 +145,12 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']   # frontend CSS/JS shu yerda
 STATIC_ROOT = BASE_DIR / 'staticfiles'     # collectstatic shu yerga yig'adi (serverda)
 
 # Foydalanuvchi yuklagan fayllar (posterlar, rasmlar)
-MEDIA_URL = 'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 

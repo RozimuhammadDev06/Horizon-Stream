@@ -5,5 +5,6 @@ from . import views  # noqa: F401
 app_name = 'movies'
 
 urlpatterns = [
-    # path('', views.something, name='something'),
+    path('', views.movie_list, name='list'),
+    path('<int:pk>/', views.movie_detail, name='detail'),
 ]
